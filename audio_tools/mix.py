@@ -27,7 +27,17 @@ SFX = {
     'rise': lambda: np.sin(2 * np.pi * np.cumsum(300 + 900 * (t_(0.5) / 0.5) ** 2) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,   # floating up, growing
     'fall': lambda: np.sin(2 * np.pi * np.cumsum(1100 - 800 * (t_(0.5) / 0.5)) / SR) * np.sin(np.pi * t_(0.5) / 0.5) * 0.6,
     'tick': lambda: tone(2400, 0.04, 0.001, (1,)) * 0.5,
+    'snore': lambda: _snore(1.1),                                                                                 # a big cartoon snore (breath in)
 }
+def _snore(d):
+    # rumbly breath in: a low buzz (soft-palate flutter ~30 Hz) under breathy noise, swelling then cut off
+    t = t_(d); u = t / d
+    flutter = 0.5 + 0.5 * np.sign(np.sin(2 * np.pi * (26 + 10 * u) * t))      # the "rattle"
+    buzz = sum(h * np.sin(2 * np.pi * f * np.cumsum(np.ones_like(t)) / SR) for f, h in ((70, 1), (140, 0.6), (210, 0.35), (280, 0.2)))
+    breath = smooth(noise(d), 18) * 0.6
+    shape = np.sin(np.pi * np.minimum(1, u / 0.85)) ** 0.7 * (u < 0.92)
+    x = (buzz * 0.8 + breath) * flutter * shape
+    return smooth(x, 6)
 def bed(d):  # 112 bpm, C major I-V-vi-IV, marimba plucks + soft bass + shaker. Deliberately simple and quiet.
     out = np.zeros(int(d * SR) + SR); beat = 60 / 112; chords = [[261.6, 329.6, 392.0], [196.0, 246.9, 293.7], [220.0, 261.6, 329.6], [174.6, 220.0, 261.6]]
     def put(x, t, g=1.0):

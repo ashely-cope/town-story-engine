@@ -77,6 +77,8 @@ def text(body, loc, size, color, rot=(math.radians(90), 0, math.radians(180)), e
     cu.align_y = "CENTER"
     for path in (r"C:\Windows\Fonts\ARLRDBD.TTF", r"C:\Windows\Fonts\arialbd.ttf",
                  S.os.path.join(S.ROOT, "assets", "fonts", "Montserrat-800.ttf")):
+        if not S.os.path.exists(path):                 # Windows fonts are missing on Mac/Linux: use the bundled one
+            continue
         try:
             cu.font = bpy.data.fonts.load(path, check_existing=True)
             break
@@ -398,6 +400,8 @@ def cafeteria(rng, lk):
 
 def bedroom(rng, lk):
     X, Y, H = 12.0, 10.0, 10.0
+    night = bool(lk.get("night"))                # look "room_night": ceiling light off, moon in the window
+    lights = lk.get("lights", 1.0)
     planks = _noise_mat("planks", "#c98f58", "#b77c48", scale=6.0, rough=0.5, bump=0.1, detail=2)
     plane("room_floor", -X - 20, -Y - 20, X + 20, Y + 20, 0.0, planks)
     wallm = mat("room_wall", "#bfe6dc", 0.8)
@@ -424,7 +428,11 @@ def bedroom(rng, lk):
         fr.box((0.0, -Y + 0.25, 4.6), (4.2, 0.3, 7.8), wood)
         out += fr.build()
         wb = Batch("window")
-        wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", "#bfe6ff", 1.8))
+        if night:                                # dark blue sky with a moon
+            wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", "#1c2b6b", 1.2))
+            wb.box((8.3, -Y + 0.36, 6.6), (1.0, 0.05, 1.0), emit_mat("bedroom_moon", "#fff6d6", 4.0))   # blocky moon
+        else:
+            wb.box((7.0, -Y + 0.3, 5.6), (5.0, 0.1, 4.4), emit_mat("bedroom_sky", "#bfe6ff", 1.8))
         wb.box((7.0, -Y + 0.35, 5.6), (5.4, 0.2, 0.25), trim)
         wb.box((7.0, -Y + 0.35, 5.6), (0.25, 0.2, 4.8), trim)
         wb.box((4.1, -Y + 0.5, 5.4), (1.0, 0.4, 6.0), mat("curtain", "#ff5d73", 0.8))
@@ -488,10 +496,14 @@ def bedroom(rng, lk):
     tb.build()
     C = Batch("room_ceiling")
     C.box((0, 0, H + 0.2), (2 * X + 40, 2 * Y + 40, 0.4), mat("ceiling", "#fbfbfb", 0.8))
-    C.cone((0.0, 0.0, H - 0.25), 1.6, 1.4, 0.25, emit_mat("ceil_lamp", "#fff7e8", 2.5), sides=20)
+    C.cone((0.0, 0.0, H - 0.25), 1.6, 1.4, 0.25, emit_mat("ceil_lamp", "#fff7e8", 0.3 if night else 2.5), sides=20)
     cutaway(C.build(shadows=False), (0, 0, H), (0, 0, -1))
-    area_light((0.0, 0.0, H - 0.4), (5.0, 5.0), 900.0, "#fff1e0", shadow=True, square=True)
-    area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 500.0, "#d9efff", shadow=False, rot=(math.radians(90), 0, 0))
+    area_light((0.0, 0.0, H - 0.4), (5.0, 5.0), 900.0 * lights, "#c9d4ff" if night else "#fff1e0", shadow=True,
+               square=True)
+    area_light((7.0, -Y + 1.0, 5.6), (5.0, 4.4), 500.0 * (0.8 if night else 1.0), "#9fb4ff" if night else "#d9efff",
+               shadow=False, rot=(math.radians(90), 0, 0))
+    if night:                                    # warm desk lamp pool so faces stay readable
+        point((4.0, 2.0, 6.0), "#ffcf8a", 260.0, 1.2)
 
 
 # ------------------------------------------------------------------ park

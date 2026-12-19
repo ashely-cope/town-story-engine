@@ -606,12 +606,23 @@ def finish_ribbon(k):
         k.box((0.45, 0.22, 0.45), (x * 1.1, 0.02, 4.3), "#111827" if x % 2 else "#ffffff", rough=0.6, bevel=0.0)
 
 
+# ------------------------------------------------------------------ sleepover props (2026-12-19)
+
+def leaf_blower(k):
+    """Handheld leaf blower: orange motor box in the fist, a long tube pointing away (+y) and a flared nozzle."""
+    k.box((0.95, 1.15, 0.95), (0, 0, 0.48), "#f97316", rough=0.5, bevel=0.14)         # motor housing
+    k.box((1.0, 0.55, 0.55), (0, -0.25, 0.85), "#1f2937", rough=0.6, bevel=0.1)       # engine cover
+    k.box((0.22, 0.85, 0.24), (0, 0.05, 1.18), "#111827", rough=0.7, bevel=0.06)      # handle
+    k.cyl(0.22, 2.6, (0, 1.85, 0.42), "#fb923c", rot=(90, 0, 0), sides=16, bevel=0.03)  # tube
+    k.cyl(0.3, 0.45, (0, 3.3, 0.42), "#1f2937", rot=(90, 0, 0), r2=0.2, sides=16, bevel=0.02)  # nozzle
+
+
 BUILDERS = {name: fn for name, fn in globals().items() if callable(fn) and name in (
     "controller mug knife soda toothbrush ticket remote remote_floor cookie pizza_slice homework homework_desk lamp "
     "lamp_broken mud cookie_jar plates_broken plate_stack tray pizza_box nest night_light console skateboard bike "
     "swing_set bleachers stairs marker pool_noodle oven_mitt mailbag microphone soccer_ball cereal_bowl wedding_arch "
     "rocking_chair shelf_photo sandbox slide jungle_gym exam_bed medical_cabinet maze_door maze_slab door_leaf "
-    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon").split()}
+    "statue_broken puddle fallen_slab map_paper map_stack map_pile pizza_box_open finish_ribbon leaf_blower").split()}
 
 
 def build(name, parent=None):

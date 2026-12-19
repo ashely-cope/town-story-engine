@@ -367,6 +367,26 @@ walls with ivy, a real random grid maze, lanterns, moon fills, houses, the tiny 
 - **Cast**: `gary` (long grey beard) and `pizza_guy` (red cap, beard).
 - **Test**: `python bounce/run.py bounce/scenes/gktest.py ...` renders the Gatekeeper.
 
+### Sleepover kit: snores, Zzz, pour, pull, night bedroom (2026-12-19)
+
+Built for "fell asleep first"; reusable for any sleep, night-in or prank story.
+- **Verbs:**
+  - `snore` (`"times"`, `"every"`, `"gain"`, `"pos": [x, y, z]` or `"z"`/`"dx"` from the root): a cartoon snore sound
+    (synth `snore` in `audio_tools/mix.py`) plus floating blue "zZZ" letters (effect `zzz`, `render/sets.py`).
+    For someone lying down, give `pos` at the head (`lie` yaw 0 = head toward -y, yaw -90 = head toward -x).
+  - `pour` (`"on"`, `"item": "soda"`): reaches over the target and tips the drink; fizzy drips land on their head
+    (lower if they have sunk). Add a `hold` of the same item before it so `check` sees the drink.
+  - `pull` (`"on"`, `"until"`): grabs the target's arms and tugs, leaning back.
+  - `lie` / `sleep` take `"dur"`: `0.01` starts a beat already lying down (no lie-down move after the cut).
+- **Plan option** `"belly": false`: sinking keeps people slim (sinking because of a rule, not because they're heavy).
+- **Look** `room_night` for the bedroom: ceiling light off, moon in a dark window, a warm desk lamp so faces read.
+- **Prop:** `leaf_blower` (hand).
+- **Checks:** `picture_words.json` now knows snore, blower, movie (the `console` TV), dumped/poured, pulled,
+  carpet, pillow and sleepover.
+- **Lessons:** in the bedroom the bed is part of the left wall, so a camera on the -x side cuts it away and the
+  sleeper floats. Shoot the bed from +y (`"world_az": true, "az": 0`) and from above (a chest-height camera there
+  ends up inside the mattress). `point` turns the body toward the target, so put signs on the camera side.
+
 ## 4. Render
 
 ```

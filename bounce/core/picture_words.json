@@ -995,6 +995,69 @@
     "verb:run",
     "prop:finish_ribbon"
    ]
+  },
+  {
+   "words": [
+    "snore",
+    "snores",
+    "snored",
+    "snoring",
+    "snorer"
+   ],
+   "need": [
+    "verb:snore"
+   ]
+  },
+  {
+   "words": [
+    "blower"
+   ],
+   "need": [
+    "held:leaf_blower",
+    "prop:leaf_blower"
+   ]
+  },
+  {
+   "words": [
+    "movie",
+    "movies"
+   ],
+   "need": [
+    "prop:console",
+    "prop:tv"
+   ]
+  },
+  {
+   "words": [
+    "dumped",
+    "poured",
+    "pour"
+   ],
+   "need": [
+    "verb:pour"
+   ]
+  },
+  {
+   "words": [
+    "pulled",
+    "pull",
+    "pulling"
+   ],
+   "need": [
+    "verb:pull"
+   ]
+  },
+  {
+   "words": [
+    "carpet",
+    "pillow",
+    "sleepover",
+    "sleepovers"
+   ],
+   "need": [
+    "set:bedroom",
+    "set:driveway"
+   ]
   }
  ]
 }

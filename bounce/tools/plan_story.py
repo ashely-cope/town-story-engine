@@ -30,7 +30,9 @@ Verbs: walk run scurry carry (to [x,y], "stop": false keeps walking), fall (face
 drop (height: falls out of the sky, impact at "at"), sink (to/by, slam), pop (out of the floor), slide (dist, after a fall), backwards (dist, dur), get_up,
 help_up (target), jump (dx, dy, height), hop, pose (pose, face), look (turn, nod), nod, shock, wave (side),
 point (xy), face (face), turn (yaw), alive (until), hide, show, sfx (name, gain), hold (item), sit (on), stand,
-lie, sleep (on: bed), eat (item, until), ride (to, until), give (to, item). See STORY_PIPELINE "Using the set".
+lie, sleep (on: bed, dur), eat (item, until), ride (to, until), give (to, item), snore (times, every, pos: sound +
+floating Zzz), pour (on, item: tips a drink over someone), pull (on, until: tugs someone's arms). See STORY_PIPELINE
+"Using the set". Top-level "belly": false keeps sinkers slim.
 Actors with no actions in a beat stay alive (breathing). Shots: omitted -> automatic coverage (a cut every
 <= 2.2 s, size/angle variety, follow on walkers, a low kick shot on every fall, a punch on reactions).
 """
@@ -637,7 +639,8 @@ def build_beat(plan, i):
             else:
                 lx, ly = d.get("x", a.value("root.x", t)), d.get("y", a.value("root.y", t))
                 lz, lyaw = d.get("z", 0.0), d.get("yaw", 0.0)
-            done = U.lie(a, t, lx, ly, lz, lyaw, face="sleep" if verb == "sleep" else d.get("face"))
+            done = U.lie(a, t, lx, ly, lz, lyaw, dur=d.get("dur", 0.45),   # "dur": 0.01 = already lying at a cut
+                         face="sleep" if verb == "sleep" else d.get("face"))
             if verb == "sleep":
                 U.sleep_layer(a, done, dur)
         elif verb == "eat":                          # pair with "hold" of a cookie / pizza_slice
@@ -706,6 +709,54 @@ def build_beat(plan, i):
                     A.pose(p_, t_end, "neutral")
             S.effect(t + 0.1, "sfx", name="hit_soft_light", gain=0.35)
             reactions.append((t, a))
+        elif verb == "snore":                        # {"times": 2, "every": 1.1, "gain", "z" (head height), "dx" | "pos"}
+            px, py = a.value("root.x", t), a.value("root.y", t)   # cartoon snore: the sound + Zzz out of the head
+            for k_ in range(int(d.get("times", 1))):
+                tk = t + k_ * d.get("every", 1.1)
+                if tk >= dur - 0.2:
+                    break
+                S.effect(tk, "sfx", name="snore", gain=d.get("gain", 0.8))
+                S.effect(tk + 0.15, "zzz", pos=tuple(d["pos"]) if "pos" in d else (px + d.get("dx", 0.6), py, d.get("z", 5.4)),
+                         n=d.get("n", 3), size=d.get("size", 1.0))
+            reactions.append((t, a))
+        elif verb == "pour":                         # {"on": "milo", "item": "soda"}: tips a drink over someone's head
+            item = d.get("item", "soda")
+            t_end = at(d["until"]) if "until" in d else min(dur, t + 1.3)
+            hold_item(a, item, max(0.0, t - 0.4), t_end)
+            if d.get("on") in actors:
+                tg = actors[d["on"]]
+                busy.add(d["on"])
+                tx, ty = tg.value("root.x", t), tg.value("root.y", t)
+                _contact(S, a, tg, t - 0.5, t_end + 0.3)
+                W.face(a, t - 0.4, tx, ty + CHEAT, scene=S)
+                A.pose(a, t - 0.3, {"rarm.swing": 125, "rarm.raise": -15, "head.nod": 10}, face=d.get("face", "worried"))
+                A.pose(a, t + 0.15, {"rarm.swing": 125, "rarm.raise": -15, "rarm.twist": 85})   # tip it over
+                hz = 5.0 - _depth_at(tg, t)          # the top of their head (minus however deep they've sunk)
+                for j in range(3):                   # fizzy drips onto the head
+                    S.effect(t + 0.2 + 0.12 * j, "dust", pos=(tx, ty, hz + 1.2 - 0.5 * j), n=4, spread=0.6,
+                             size=0.25, dur=0.3)
+                S.effect(t + 0.2, "sfx", name="hit_soft_light", gain=0.5)
+            if t_end < dur - 0.2:
+                A.pose(a, t_end, "neutral")
+            reactions.append((t, a))
+        elif verb == "pull":                         # {"on": "milo", "until"}: grabs someone's arms and tugs, leaning back
+            t_end = at(d["until"]) if "until" in d else min(dur, t + 1.6)
+            if d.get("on") in actors:
+                tg = actors[d["on"]]
+                busy.add(d["on"])
+                _contact(S, a, tg, t - 0.4, t_end + 0.4)
+                W.face(a, t - 0.25, tg.value("root.x", t), tg.value("root.y", t) + CHEAT, scene=S)
+            grab = {"arms.swing": (85, 85), "arms.raise": (-12, -12)}
+            A.pose(a, t, grab, face=d.get("face", "pain"))
+            k_, tk = 0, t + 0.15
+            while tk < t_end - 0.1:                  # tug ... tug ... tug
+                a.move(tk, 0.22, {"torso.pitch": -16 if k_ % 2 == 0 else -4}, ease="out")
+                tk += 0.3
+                k_ += 1
+            a.move(t_end, 0.3, {"torso.pitch": 0}, ease="out")
+            if t_end < dur - 0.2:
+                A.pose(a, t_end, "neutral")
+            reactions.append((t, a))
         elif verb == "high_five":                    # {"to": "red"}: hands meet overhead with a slap
             tg = actors[d["to"]]
             busy.add(d["to"])
@@ -773,7 +824,7 @@ def build_beat(plan, i):
         else:
             U.alive_layer(a, 0.0, dur)               # busy characters never freeze between actions
     # held reaction poses relax back to rest after ~1.6 s unless something else moves the arms first
-    UPPER = ("pose", "point", "wave", "shock", "selfie", "photo", "hold", "eat", "give", "sit", "lie", "sleep",
+    UPPER = ("pose", "point", "wave", "shock", "selfie", "photo", "hold", "eat", "give", "sit", "lie", "sleep", "pour", "pull",
              "ride", "loop", "fall", "drop", "fall_back")
     evs = [(at(d.get("at", 0.0)), d) for d in b.get("do", []) if d.get("do") in UPPER and "who" in d]
     for t_, d in evs:

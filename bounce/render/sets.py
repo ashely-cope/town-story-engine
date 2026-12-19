@@ -80,6 +80,12 @@ LOOKS["room"] = dict(          # bedroom: warm lamp + window daylight
     dof=((16.0, 0.0), (10.0, 3.0), (5.5, 5.5)),
     sun=dict(energy=0.0, elev=40.0, az=-30.0, color="#fff1dc", angle=4.0, shadow=False),
     ambient=dict(color="#f6ecf0", strength=0.6), lights=1.0)
+LOOKS["room_night"] = dict(    # bedroom at night (sleepovers): ceiling light off, moonlit window, desk lamp on
+    exposure=0.15, sat=1.08, contrast=0.06, lift=(0.0, 0.0, 0.01),
+    bloom=0.6, bloom_threshold=0.85, bloom_size=0.6, haze=None,
+    dof=((16.0, 0.0), (10.0, 3.0), (5.5, 5.5)),
+    sun=dict(energy=0.0, elev=40.0, az=-30.0, color="#9fb4ff", angle=4.0, shadow=False),
+    ambient=dict(color="#6a78c8", strength=0.85), lights=0.35, night=True)
 LOOKS["dusk"] = dict(          # sunset: orange-pink sky, low warm sun, long shadows (the maze gates closing)
     exposure=0.05, sat=1.15, contrast=0.06, lift=(0.01, 0.0, 0.0),
     bloom=0.45, bloom_threshold=0.85, bloom_size=0.6,
@@ -1415,6 +1421,8 @@ def build_effects(data):
                 for j, sc in enumerate(seq):
                     ob.scale = (sz * sc, sz * sc, sz * sc)
                     ob.keyframe_insert("scale", frame=fs + j)
+        elif kind == "zzz":
+            _build_zzz(e, fps, f0, rng)
         elif kind == "impact":
             nlines = e.get("n", 7)
             rad = e.get("radius", 1.6)
@@ -1454,6 +1462,49 @@ def build_effects(data):
                     sc = rad * (1.0 + 0.45 * j / max(1, frames - 1))
                     ob.scale = (sc, sc, sc)
                     ob.keyframe_insert("scale", frame=f0 + j)
+
+
+def _zzz_font():
+    path = os.path.join(ROOT, "assets", "fonts", "Fredoka-var.ttf")
+    try:
+        return bpy.data.fonts.load(path, check_existing=True)
+    except Exception:
+        return None
+
+
+def _build_zzz(e, fps, f0, rng):
+    """Floating sleep letters: "z" "Z" "Z" puff out of a sleeper's head one by one, drift up and away, then pop out.
+    {"kind": "zzz", "pos": [x, y, z] (just above the head), "n": 3, "size": 1.0, "dur": 1.3, "drift": 1}"""
+    n, size = e.get("n", 3), e.get("size", 1.0) * 1.9       # ~2-stud letters: readable in a wide shot
+    dur = max(6, int(round(e.get("dur", 1.3) * fps)))
+    drift = e.get("drift", 1.0)
+    fill = emit_mat("zzz", e.get("color", "#3b82f6"), 1.8)
+    font = _zzz_font()
+    for i in range(n):
+        fs = f0 + int(round(i * 0.22 * fps))
+        cu = bpy.data.curves.new("zzz", "FONT")
+        cu.body = "z" if i == 0 else "Z"
+        cu.align_x, cu.align_y = "CENTER", "CENTER"
+        cu.extrude = 0.08
+        if font:
+            cu.font = font
+        cu.materials.append(fill)
+        ob = _link(bpy.data.objects.new("zzz", cu))
+        ob.visible_shadow = False
+        _billboard(ob)
+        p0 = Vector(e["pos"]) + Vector((0.25 * i * drift, 0, 0.15 * i))
+        p1 = p0 + Vector((rng.uniform(0.9, 1.4) * drift, rng.uniform(-0.3, 0.3), rng.uniform(1.8, 2.4)))
+        sz = size * (0.7 + 0.2 * i)
+        _key_life(ob, fs, fs + dur)
+        for f in range(fs, fs + dur + 1, 2):
+            u = (f - fs) / dur
+            ob.location = p0.lerp(p1, _ease_out(u)) + Vector((0.18 * math.sin(u * 6.0), 0, 0))
+            grow = min(1.0, u / 0.18)
+            out = 1.0 if u < 0.8 else max(0.0, 1 - (u - 0.8) / 0.2)
+            s = sz * grow * out
+            ob.scale = (s, s, s)
+            ob.keyframe_insert("location", frame=f)
+            ob.keyframe_insert("scale", frame=f)
 
 
 def update_effects(frame, data, fr):
