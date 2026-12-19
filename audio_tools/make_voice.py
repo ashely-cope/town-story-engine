@@ -45,9 +45,15 @@ def edge(text, voice, speed, out_dir):
     import edge_tts
     rate = "%+d%%" % round((speed - 1.0) * 100)
     path = os.path.join(out_dir, "vo_raw.mp3")
-    asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(path))
-    if os.path.getsize(path) < 2000:
-        raise RuntimeError("Microsoft sent back an empty voice file")
+    try:
+        asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(path))
+        if os.path.getsize(path) < 2000:
+            raise RuntimeError("Microsoft sent back an empty voice file")
+    except Exception:
+        # don't leave a broken vo_raw.mp3 behind: the next steps would pick it over the backup voice
+        if os.path.exists(path):
+            os.remove(path)
+        raise
     return path
 
 
